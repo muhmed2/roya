@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f3d5e">
+<title>شركة الرؤيا للتقسيط - استعلام الأقساط</title>
+<script>
+// ⬇️⬇️ الصق رابط النظام (اللي ينتهي بـ exec/) بين العلامتين بدل الكلام العربي ⬇️⬇️
+var EXEC_URL = 'ضع_رابط_النظام_هنا';
+</script>
+<style>
+:root { --n: #0f3d5e; --n2: #1b5b86; --g: #c9a227; --bg: #f2f5f9; --t: #1d2733; --m: #6b7a8c; --r: #d23b3b; --ok: #1f8a4c; --b: #dde4ec; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--t); font: 15px/1.5 Tahoma, 'Segoe UI', Arial, sans-serif; }
+header { padding: 26px 16px 22px; text-align: center; color: #fff; background: linear-gradient(135deg, var(--n), var(--n2)); border-bottom: 5px solid var(--g); }
+header .logo { width: 64px; height: 64px; margin: 0 auto 8px; border-radius: 20px; display: grid; place-items: center; font-size: 32px; font-weight: bold; color: var(--n); background: var(--g); }
+header h1 { margin: 0; font-size: 21px; } header p { margin: 4px 0 0; opacity: .85; font-size: 13px; }
+main { max-width: 560px; margin: 0 auto; padding: 14px; }
+.card { background: #fff; border: 1px solid var(--b); border-radius: 16px; padding: 16px; margin: 12px 0; box-shadow: 0 1px 4px #0f3d5e12; }
+label { display: block; margin: 10px 2px 4px; font-size: 13px; color: var(--m); }
+input { width: 100%; padding: 13px; font: inherit; font-size: 18px; text-align: center; letter-spacing: 2px; border: 1px solid #c9d4e0; border-radius: 12px; outline: none; }
+input:focus { border-color: var(--n2); box-shadow: 0 0 0 3px #1b5b8622; }
+button { width: 100%; margin-top: 14px; padding: 13px; font: inherit; font-weight: bold; color: #fff; background: var(--n); border: 0; border-radius: 12px; cursor: pointer; }
+button.gold { color: #2b2200; background: var(--g); } button.ghost { color: var(--n); background: #eef3f8; } button:disabled { opacity: .6; }
+.err { margin-top: 10px; padding: 10px; color: var(--r); background: #fff0f0; border-radius: 10px; text-align: center; }
+.money { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.money div { padding: 10px; border-radius: 12px; background: #f3f7fb; } .money span { font-size: 12px; color: var(--m); } .money b { display: block; font-size: 18px; }
+.money .k { background: #eaf7ef; } .money .k b { color: var(--ok); } .money .r { background: #fff0f0; } .money .r b { color: var(--r); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; } .kv span { color: var(--m); }
+h2 { margin: 0 0 6px; color: var(--n); font-size: 18px; } h3 { margin: 4px 0 8px; color: var(--n); font-size: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { padding: 8px 6px; border-bottom: 1px solid #edf1f5; text-align: right; } th { color: var(--m); font-weight: normal; font-size: 12px; }
+td.n { direction: ltr; text-align: right; } tr.late td { color: var(--r); } tr.paid td { color: var(--ok); }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; background: #eef3f8; color: var(--n); }
+.tag.red { background: #fde2e2; color: var(--r); } .tag.ok { background: #dcf3e6; color: var(--ok); } .tag.warn { background: #fff0d6; color: #9a5b00; }
+.muted { color: var(--m); font-size: 13px; text-align: center; }
+#full { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; background: #000d; }
+#full img { max-width: 100%; max-height: 75vh; border-radius: 8px; } #full p { color: #fff; margin: 0; text-align: center; } #full button { max-width: 320px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><div class="logo">ر</div><h1 id="cName">شركة الرؤيا للتقسيط</h1><p>استعلام عن الأقساط</p></header>
+<main>
+  <form class="card" id="f">
+    <label for="q">رقم الفاتورة</label>
+    <input id="q" inputmode="numeric" autocomplete="off" required>
+    <label for="p">آخر ٤ أرقام من رقم هاتفك</label>
+    <input id="p" inputmode="numeric" maxlength="4" autocomplete="off" required>
+    <button id="go">🔎 عرض أقساطي</button>
+    <div id="err" class="err" hidden></div>
+  </form>
+  <div id="out"></div>
+  <p class="muted">معلوماتك تطلعلك بس إذا كتبت رقم الفاتورة ورقم الهاتف الصحيح</p>
+</main>
+<script>
+var ST = { paid: ['✓ مدفوع', 'ok'], part: ['جزء', 'warn'], late: ['متأخر', 'red'], wait: ['قادم', ''] }, C = null;
+function $(id) { return document.getElementById(id); }
+function h(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x !== undefined && x !== null) n.textContent = x; return n; }
+function add(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.appendChild(arguments[i]); return p; }
+function lat(v) { return String(v || '').replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/\D/g, ''); }
+function money(n) { return Math.round(Number(n) || 0).toLocaleString('en-US'); }
+function iqd(n) { return money(n) + ' د.ع'; }
+function err(t) { $('err').textContent = t; $('err').hidden = !t; }
+function ask(q, p, done) {
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(EXEC_URL)) return done({ ok: false, error: 'الصفحة بعدها ما مربوطة بالنظام' });
+  var cb = 'rc' + Date.now(), s = document.createElement('script'), t = setTimeout(function () { fin({ ok: false, error: 'ما وصلنا للنظام، تأكد من الإنترنت وحاول مرة ثانية' }); }, 20000);
+  function fin(r) { clearTimeout(t); delete window[cb]; s.remove(); done(r); }
+  window[cb] = fin;
+  s.onerror = function () { fin({ ok: false, error: 'ما وصلنا للنظام، حاول مرة ثانية' }); };
+  s.src = EXEC_URL + '?q=' + encodeURIComponent(q) + '&p=' + encodeURIComponent(p) + '&cb=' + cb;
+  document.body.appendChild(s);
+}
+$('f').onsubmit = function (e) {
+  e.preventDefault(); err(''); $('out').textContent = '';
+  var q = lat($('q').value), p = lat($('p').value);
+  if (!q) return err('اكتب رقم الفاتورة');
+  if (p.length !== 4) return err('اكتب آخر ٤ أرقام من رقم هاتفك');
+  $('go').disabled = true; $('go').textContent = '⏳ انتظر...';
+  ask(q, p, function (r) {
+    $('go').disabled = false; $('go').textContent = '🔎 عرض أقساطي';
+    if (!r.ok) return err(r.error);
+    show(r.c);
+  });
+};
+function show(c) {
+  C = c;
+  if (c.company && c.company.name) { $('cName').textContent = c.company.name; document.title = c.company.name; }
+  var o = $('out'), top = h('div', 'card');
+  add(top, h('h2', '', c.name), add(h('div'), h('span', 'tag', 'فاتورة #' + c.inv), document.createTextNode(' '),
+    c.done ? h('span', 'tag ok', '✓ مسدد بالكامل') : c.over > 0 ? h('span', 'tag red', 'متأخر ' + c.late + ' قسط') : h('span', 'tag', 'جاري')));
+  var kv = h('div', 'kv');
+  [['المادة', c.item], ['تاريخ الشراء', c.date], ['القسط الشهري', c.monthly ? iqd(c.monthly) : '—']].forEach(function (p) { add(kv, h('span', '', p[0]), h('b', '', p[1])); });
+  add(top, h('br'), kv);
+  function box(t, v, cls) { return add(h('div', cls || ''), h('span', '', t), h('b', '', iqd(v))); }
+  add(top, add(h('div', 'money'), box('السعر', c.price), box('المقدمة', c.down), box('المبلغ الواصل', c.received, 'k'), box('المتبقي', c.left)));
+  if (c.over > 0) add(top, add(h('div', 'money'), box('المتأخر', c.over, 'r')));
+  if (c.next && !c.done) add(top, h('p', 'muted', 'القسط الجاي: ' + iqd(c.next.amount) + (c.next.date ? ' بتاريخ ' + c.next.date : '')));
+  var sb = h('button', 'gold', '🖼️ حفظ أو مشاركة كصورة'); sb.onclick = share; add(top, sb);
+  add(o, top);
+  if (c.plan.length) {
+    var t = h('table'), r = h('tr');
+    ['#', 'التاريخ', 'المبلغ', 'الحالة'].forEach(function (k) { add(r, h('th', '', k)); }); add(t, r);
+    c.plan.forEach(function (p) { add(t, add(h('tr', p.st), h('td', '', p.n), h('td', 'n', p.date), h('td', 'n', money(p.amount)), add(h('td'), h('span', 'tag ' + ST[p.st][1], ST[p.st][0])))); });
+    add(o, add(h('div', 'card'), h('h3', '', '🗓️ جدول الأقساط'), t));
+  }
+  var pc = add(h('div', 'card'), h('h3', '', '💵 الأقساط المدفوعة'));
+  if (!c.pays.length) add(pc, h('p', 'muted', 'ماكو تسديدات بعد'));
+  else {
+    var pt = h('table'), pr = h('tr');
+    ['الوصل', 'التاريخ', 'المبلغ', 'الباقي'].forEach(function (k) { add(pr, h('th', '', k)); }); add(pt, pr);
+    c.pays.slice().reverse().forEach(function (p) { add(pt, add(h('tr'), h('td', '', p.id), h('td', 'n', p.date), h('td', 'n', money(p.amount)), h('td', 'n', money(p.left)))); });
+    add(pc, pt);
+  }
+  add(o, pc);
+  if (c.company && (c.company.phone || c.company.addr)) add(o, h('p', 'muted', [c.company.addr, c.company.phone ? '📞 ' + c.company.phone : ''].filter(String).join(' · ')));
+  o.scrollIntoView({ behavior: 'smooth' });
+}
+function draw(c) {
+  var s = c.company || {}, W = 1080, P = 60, F = 'Tahoma, Arial, sans-serif';
+  var lines = [['الزبون', c.name], ['رقم الفاتورة', '#' + c.inv], ['المادة', c.item], ['تاريخ الشراء', c.date], ['السعر', iqd(c.price)], ['المقدمة', iqd(c.down)],
+    ['القسط الشهري', c.monthly ? iqd(c.monthly) : 'نقد'], ['المبلغ الواصل', iqd(c.received), '#1f8a4c'], ['المتبقي', iqd(c.left), '#0f3d5e']];
+  if (c.over > 0) lines.push(['المتأخر', iqd(c.over), '#d23b3b']);
+  var rows = c.pays.slice(-18), H = 250 + lines.length * 64 + (rows.length ? 110 + rows.length * 50 : 0) + 120;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var g = cv.getContext('2d');
+  g.fillStyle = '#f2f5f9'; g.fillRect(0, 0, W, H);
+  var gr = g.createLinearGradient(0, 0, W, 200); gr.addColorStop(0, '#0f3d5e'); gr.addColorStop(1, '#1b5b86');
+  g.fillStyle = gr; g.fillRect(0, 0, W, 200); g.fillStyle = '#c9a227'; g.fillRect(0, 196, W, 8);
+  g.direction = 'rtl'; g.textAlign = 'right'; g.fillStyle = '#fff';
+  g.font = 'bold 52px ' + F; g.fillText(s.name || 'شركة الرؤيا للتقسيط', W - P, 95);
+  g.font = '32px ' + F; g.fillText('كشف أقساط الزبون', W - P, 150);
+  if (s.phone) { g.direction = 'ltr'; g.textAlign = 'left'; g.fillText(s.phone, P, 150); g.direction = 'rtl'; }
+  var y = 270;
+  lines.forEach(function (l, i) {
+    if (i % 2 === 0) { g.fillStyle = '#fff'; g.fillRect(P - 20, y - 46, W - 2 * P + 40, 64); }
+    g.textAlign = 'right'; g.fillStyle = '#6b7a8c'; g.font = '32px ' + F; g.fillText(l[0], W - P, y);
+    g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = l[2] || '#1d2733'; g.font = (l[2] ? 'bold ' : '') + '34px ' + F; g.fillText(String(l[1]), P, y); g.direction = 'rtl';
+    y += 64;
+  });
+  if (rows.length) {
+    y += 40; g.textAlign = 'right'; g.fillStyle = '#0f3d5e'; g.font = 'bold 36px ' + F; g.fillText('الأقساط المدفوعة', W - P, y); y += 60;
+    rows.forEach(function (p) {
+      g.font = '30px ' + F; g.fillStyle = '#1d2733'; g.textAlign = 'right'; g.fillText('وصل ' + p.id + '  ·  ⁦' + p.date + '⁩', W - P, y);
+      g.direction = 'ltr'; g.textAlign = 'left'; g.fillStyle = '#1f8a4c'; g.fillText(iqd(p.amount), P, y); g.direction = 'rtl';
+      g.fillStyle = '#dde4ec'; g.fillRect(P, y + 16, W - 2 * P, 2); y += 50;
+    });
+  }
+  g.fillStyle = '#6b7a8c'; g.font = '26px ' + F; g.textAlign = 'center';
+  g.fillText((s.addr ? s.addr + '  ·  ' : '') + 'صدر بتاريخ ⁦' + (c.today || '') + '⁩', W / 2, H - 50);
+  return cv;
+}
+function share() {
+  var cv = draw(C), url = cv.toDataURL('image/jpeg', 0.92), name = 'أقساط فاتورة ' + C.inv;
+  cv.toBlob(function (blob) {
+    var file = null;
+    try { file = new File([blob], name + '.jpg', { type: 'image/jpeg' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: name }).catch(function () { full(url, name); });
+    else full(url, name);
+  }, 'image/jpeg', 0.92);
+}
+function full(src, name) {
+  var d = h('div'); d.id = 'full';
+  var img = h('img'); img.src = src;
+  var a = h('a', '', '⬇️ تنزيل الصورة'); a.href = src; a.download = name + '.jpg'; a.style.cssText = 'padding:12px 20px;border-radius:12px;background:#c9a227;color:#2b2200;text-decoration:none;font-weight:bold';
+  var x = h('button', 'ghost', 'إغلاق'); x.onclick = function () { d.remove(); };
+  add(d, img, h('p', '', 'إذا ما نزلت: اضغط مطولاً على الصورة واختار حفظ'), a, x);
+  document.body.appendChild(d);
+}
+</script>
+</body>
+</html>
