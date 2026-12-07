@@ -36,11 +36,17 @@ td.n { direction: ltr; text-align: right; } tr.late td { color: var(--r); } tr.p
 .muted { color: var(--m); font-size: 13px; text-align: center; }
 #full { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; background: #000d; }
 #full img { max-width: 100%; max-height: 75vh; border-radius: 8px; } #full p { color: #fff; margin: 0; text-align: center; } #full button { max-width: 320px; }
+#staff { position: absolute; top: 12px; left: 12px; width: auto; margin: 0; padding: 8px 14px; font-size: 13px; color: var(--n); background: #ffffffe6; border-radius: 99px; }
+header { position: relative; }
+#appBox { position: fixed; inset: 0; z-index: 50; background: #f2f5f9; }
+#appBox iframe { width: 100%; height: 100%; border: 0; display: block; }
+#appBack { position: fixed; top: 12px; left: 12px; z-index: 51; width: auto; margin: 0; padding: 7px 12px; font-size: 13px; color: var(--n); background: #ffffffe6; border-radius: 99px; box-shadow: 0 2px 8px #0003; }
+#full { z-index: 60; }
 [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<header><div class="logo">ر</div><h1 id="cName">شركة الرؤيا للتقسيط</h1><p>استعلام عن الأقساط</p></header>
+<header><button id="staff" type="button">🔐 دخول الموظفين</button><div class="logo">ر</div><h1 id="cName">شركة الرؤيا للتقسيط</h1><p>استعلام عن الأقساط</p></header>
 <main>
   <form class="card" id="f">
     <label for="q">رقم الفاتورة</label>
@@ -53,6 +59,8 @@ td.n { direction: ltr; text-align: right; } tr.late td { color: var(--r); } tr.p
   <div id="out"></div>
   <p class="muted">معلوماتك تطلعلك بس إذا كتبت رقم الفاتورة ورقم الهاتف الصحيح</p>
 </main>
+<div id="appBox" hidden><iframe id="app" title="شركة الرؤيا للتقسيط" allow="clipboard-write; web-share; fullscreen"></iframe></div>
+<button id="appBack" type="button" hidden>↩︎ استعلام الزبائن</button>
 <script>
 var ST = { paid: ['✓ مدفوع', 'ok'], part: ['جزء', 'warn'], late: ['متأخر', 'red'], wait: ['قادم', ''] }, C = null;
 function $(id) { return document.getElementById(id); }
@@ -159,14 +167,52 @@ function share() {
     else full(url, name);
   }, 'image/jpeg', 0.92);
 }
-function full(src, name) {
-  var d = h('div'); d.id = 'full';
+function full(src, name, withShare) {
+  var d = h('div'), sh = null; d.id = 'full';
+  if (withShare && navigator.share) {
+    var sh = h('button', 'gold', '📤 مشاركة'); sh.style.maxWidth = '320px';
+    sh.onclick = function () {
+      fetch(src).then(function (r) { return r.blob(); }).then(function (b) {
+        var file = new File([b], name + '.jpg', { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: name });
+        throw new Error('x');
+      }).catch(function () {});
+    };
+  }
   var img = h('img'); img.src = src;
   var a = h('a', '', '⬇️ تنزيل الصورة'); a.href = src; a.download = name + '.jpg'; a.style.cssText = 'padding:12px 20px;border-radius:12px;background:#c9a227;color:#2b2200;text-decoration:none;font-weight:bold';
   var x = h('button', 'ghost', 'إغلاق'); x.onclick = function () { d.remove(); };
-  add(d, img, h('p', '', 'إذا ما نزلت: اضغط مطولاً على الصورة واختار حفظ'), a, x);
+  add(d, img, h('p', '', 'إذا ما نزلت: اضغط مطولاً على الصورة واختار حفظ'), sh || null, a, x);
   document.body.appendChild(d);
 }
+// ===== دخول الموظفين: النظام نفسه داخل إطار، والدخول ينحفظ بهاي الصفحة =====
+var KEY = 'roya.staff';
+function saved() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+function openApp() {
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(EXEC_URL)) return err('الصفحة بعدها ما مربوطة بالنظام');
+  var f = $('app');
+  if (!f.src) f.src = EXEC_URL;
+  $('appBox').hidden = $('appBack').hidden = false;
+  document.body.style.overflow = 'hidden';
+  try { history.replaceState(null, '', '#staff'); } catch (e) {}
+}
+function closeApp() {
+  $('appBox').hidden = $('appBack').hidden = true;
+  document.body.style.overflow = '';
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+}
+$('staff').onclick = openApp;
+$('appBack').onclick = closeApp;
+window.addEventListener('message', function (e) {
+  var d = e.data;
+  if (!d || !d.roya || !/^https:\/\/[\w-]+\.googleusercontent\.com$/.test(e.origin)) return;
+  if (d.roya === 'ready') e.source.postMessage({ roya: 'hi', auth: saved() }, e.origin);
+  else if (d.roya === 'keep') { if (d.auth) localStorage.setItem(KEY, JSON.stringify(d.auth)); else localStorage.removeItem(KEY); }
+  else if (d.roya === 'image' && /^data:image\/jpeg;base64,/.test(d.src)) {
+    C = C || {}; full(d.src, String(d.name || 'صورة').slice(0, 60), true);
+  }
+});
+if (saved() || location.hash === '#staff') openApp();
 </script>
 </body>
 </html>
